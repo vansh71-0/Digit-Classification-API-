@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digit Classifier</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f5f5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        h1 {
+            color: #333;
+        }
+
+        .container {
+            background: #fff;
+            padding: 30px 40px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 400px;
+        }
+
+        input[type="file"] {
+            margin: 20px 0;
+        }
+
+        img {
+            max-width: 150px;
+            max-height: 150px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            background: #007BFF;
+            color: #fff;
+            border: none;
+            padding: 10px 25px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        #result {
+            margin-top: 20px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Digit Classifier</h1>
+        <p>Upload a handwritten digit image (0–9)</p>
+
+        <input type="file" id="fileInput" accept="image/*"><br>
+        <img id="preview" src="" alt="Image preview" style="display:none;"><br>
+
+        <button onclick="predict()">Predict</button>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const preview = document.getElementById("preview");
+
+        // Show preview of selected image
+        document.getElementById("fileInput").addEventListener("change", function(event) {
+            const file = event.target.files[0];
+            if(file){
+                preview.src = URL.createObjectURL(file);
+                preview.style.display = "block";
+            } else {
+                preview.style.display = "none";
+            }
+        });
+
+        async function predict() {
+            const fileInput = document.getElementById("fileInput");
+            const file = fileInput.files[0];
+            const resultDiv = document.getElementById("result");
+
+            if (!file) {
+                alert("Please select an image first!");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("file", file);
+
+            resultDiv.innerHTML = "Predicting...";
+
+            try {
+                const response = await fetch("http://127.0.0.1:5000/predict", {
+                    method: "POST",
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error("Server error: " + response.status);
+                }
+
+                const data = await response.json();
+
+                resultDiv.innerHTML = `
+                    Prediction: <span style="color:#007BFF;">${data.prediction}</span><br>
+                    Confidence: <span style="color:#28a745;">${(data.confidence*100).toFixed(2)}%</span>
+                `;
+            } catch (error) {
+                console.error(error);
+                resultDiv.innerHTML = `<span style="color:red;">Error: ${error.message}</span>`;
+            }
+        }
+    </script>
+
+</body>
+</html>
